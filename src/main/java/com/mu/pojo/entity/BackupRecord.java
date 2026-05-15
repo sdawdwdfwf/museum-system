@@ -1,0 +1,35 @@
+package com.mu.pojo.entity;
+
+import com.mybatisflex.annotation.Column;
+import com.mybatisflex.annotation.Id;
+import com.mybatisflex.annotation.KeyType;
+import com.mybatisflex.annotation.Table;
+import lombok.Data;
+
+import java.time.LocalDateTime;
+
+@Data
+@Table("sys_backup_record")
+public class BackupRecord {
+
+    @Id(keyType = KeyType.Auto)
+    private Long id;
+
+    /** 备份时间 */
+    @Column(onInsertValue = "now()")
+    private LocalDateTime backupTime;
+
+    /** 文件大小/byte */
+    private Long fileSize;
+
+    /** 备份文件存储路径 */
+    private String filePath;
+
+    /** 操作人ID */
+    private Long operatorId;
+
+    /** 状态：1成功 0失败 */
+    public static final int SUCCESS = 1;
+    public static final int FAILURE = 0;
+    private Integer status;
+}
