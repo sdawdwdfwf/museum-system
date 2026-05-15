@@ -4,10 +4,15 @@ import cn.dev33.satoken.annotation.SaCheckLogin;
 import cn.dev33.satoken.annotation.SaCheckRole;
 import cn.dev33.satoken.stp.StpUtil;
 import com.mu.pojo.dto.Result;
+import com.mu.pojo.dto.UpdateRolePermReq;
 import com.mu.pojo.entity.Permission;
 import com.mu.service.PermissionService;
+import com.mu.service.RoleService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -20,6 +25,7 @@ import java.util.List;
 public class PermissionController {
 
     private final PermissionService permissionService;
+    private final RoleService roleService;
 
     /** 获取当前用户所有权限码 */
     @SaCheckLogin
@@ -34,5 +40,13 @@ public class PermissionController {
     @GetMapping("/list")
     public Result<List<Permission>> list() {
         return Result.ok(permissionService.list());
+    }
+
+    /** 修改对应角色权限 */
+    @SaCheckRole("super_admin")
+    @PutMapping("/role_perms")
+    public Result<Void> updateRolePermissions(@Valid @RequestBody UpdateRolePermReq req) {
+        roleService.updateRolePermissions(req.getRoleId(), req.getPermIds());
+        return Result.ok();
     }
 }

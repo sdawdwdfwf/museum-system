@@ -8,4 +8,6 @@ import java.util.List;
 public interface RoleService extends IService<Role> {
 
     List<String> getRoleCodes(Long userId);
+
+    void updateRolePermissions(Long roleId, List<Long> permIds);
 }
