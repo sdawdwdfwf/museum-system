@@ -20,17 +20,15 @@ public class SaTokenConfig implements WebMvcConfigurer {
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(new SaInterceptor(handle -> {
-            SaRouter.match("/**")
-                    .notMatch("/users/login", "/users/register")
-                    .check(r -> {
-                        StpUtil.checkLogin();
-                        long userId = StpUtil.getLoginIdAsLong();
-                        User user = userMapper.selectOneById(userId);
-                        if (user != null && Objects.equals(user.getStatus(), User.DISABLE)) {
-                            throw new RuntimeException("账号已被禁用");
-                        }
-                    });
-        })).addPathPatterns("/**");
+        registry.addInterceptor(new SaInterceptor(handle -> SaRouter.match("/**")
+                .notMatch("/users/login", "/users/register", "/common/**")
+                .check(r -> {
+                    StpUtil.checkLogin();
+                    long userId = StpUtil.getLoginIdAsLong();
+                    User user = userMapper.selectOneById(userId);
+                    if (user != null && Objects.equals(user.getStatus(), User.DISABLE)) {
+                        throw new RuntimeException("账号已被禁用");
+                    }
+                }))).addPathPatterns("/**");
     }
 }
