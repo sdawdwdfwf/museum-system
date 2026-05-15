@@ -32,6 +32,6 @@ public class Role {
 
     @RelationManyToMany(selfField = "id", targetField = "id",
             joinTable = "sys_role_permission",
-            joinSelfField = "role_id", joinTargetField = "permission_id")
+            joinSelfColumn = "role_id", joinTargetColumn = "permission_id")
     private List<Permission> permissions;
 }

@@ -43,6 +43,6 @@ public class UserCollectionFolder {
 
     @RelationManyToMany(selfField = "id", targetField = "id",
             joinTable = "collection_relic_rel",
-            joinSelfField = "folder_id", joinTargetField = "relic_id")
+            joinSelfColumn = "folder_id", joinTargetColumn = "relic_id")
     private List<CulturalRelic> relics;
 }
