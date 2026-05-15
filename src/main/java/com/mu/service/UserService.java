@@ -7,7 +7,7 @@ import com.mu.pojo.entity.User;
 
 public interface UserService extends IService<User> {
 
-    void register(RegisterReq req);
+    void register(RegisterReq req, String source);
 
     String login(LoginReq req);
 }

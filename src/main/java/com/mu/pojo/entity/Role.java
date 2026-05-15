@@ -27,6 +27,15 @@ public class Role {
     /** 角色描述 */
     private String description;
 
+    /** 超级管理员 */
+    public static final long SUPER_ADMIN = 1;
+    /** 数据管理员 */
+    public static final long DATA_ADMIN = 2;
+    /** 内容管理员 */
+    public static final long CONTENT_ADMIN = 3;
+    /** 普通用户 */
+    public static final long USER = 4;
+
     /** 状态：1启用 0禁用 */
     public static final int ENABLE = 1;
     public static final int DISABLE = 0;
