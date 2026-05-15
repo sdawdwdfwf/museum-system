@@ -2,6 +2,7 @@ package com.mu.controller;
 
 import cn.dev33.satoken.annotation.SaCheckRole;
 import com.mu.pojo.dto.BatchSensitiveWordReq;
+import com.mu.pojo.dto.IdsReq;
 import com.mu.pojo.dto.PageQuery;
 import com.mu.pojo.dto.PageResult;
 import com.mu.pojo.dto.Result;
@@ -9,6 +10,7 @@ import com.mu.pojo.entity.SensitiveWord;
 import com.mu.service.SensitiveWordService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -44,6 +46,13 @@ public class SensitiveWordController {
     public Result<Void> importFromFile(@RequestParam MultipartFile file,
                                        @RequestParam(required = false) String category) {
         sensitiveWordService.importFromFile(file, category);
+        return Result.ok();
+    }
+
+    /** 批量删除敏感词 */
+    @DeleteMapping
+    public Result<Void> deleteBatch(@Valid @RequestBody IdsReq req) {
+        sensitiveWordService.removeByIds(req.getIds());
         return Result.ok();
     }
 }
