@@ -1,0 +1,13 @@
+package com.mu.service;
+
+import com.mybatisflex.core.service.IService;
+import com.mu.pojo.dto.LoginReq;
+import com.mu.pojo.dto.RegisterReq;
+import com.mu.pojo.entity.User;
+
+public interface UserService extends IService<User> {
+
+    void register(RegisterReq req);
+
+    String login(LoginReq req);
+}
