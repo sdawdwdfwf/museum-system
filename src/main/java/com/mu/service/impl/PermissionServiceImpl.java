@@ -1,0 +1,45 @@
+package com.mu.service.impl;
+
+import com.mybatisflex.spring.service.impl.ServiceImpl;
+import com.mu.mapper.PermissionMapper;
+import com.mu.mapper.RoleMapper;
+import com.mu.pojo.entity.Permission;
+import com.mu.pojo.entity.Role;
+import com.mu.pojo.entity.User;
+import com.mu.service.PermissionService;
+import com.mu.service.UserService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+import java.util.Collections;
+import java.util.List;
+import java.util.Objects;
+
+@Service
+@RequiredArgsConstructor
+public class PermissionServiceImpl extends ServiceImpl<PermissionMapper, Permission> implements PermissionService {
+
+    private final UserService userService;
+    private final RoleMapper roleMapper;
+
+    @Override
+    public List<String> getPermCodes(Long userId) {
+        User user = userService.getById(userId);
+        if (user == null || user.getRoleId() == null) {
+            return Collections.emptyList();
+        }
+        Role role = roleMapper.selectOneWithRelationsById(user.getRoleId());
+        if (role == null || role.getPermissions() == null) {
+            return Collections.emptyList();
+        }
+        if (role.getId().equals(Role.SUPER_ADMIN)) {
+            return Objects.requireNonNull(this.list())
+                    .stream()
+                    .map(Permission::getPermCode)
+                    .toList();
+        }
+        return role.getPermissions().stream()
+                .map(Permission::getPermCode)
+                .toList();
+    }
+}
