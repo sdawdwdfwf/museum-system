@@ -1,10 +1,14 @@
 package com.mu.controller;
 
+import cn.dev33.satoken.annotation.SaCheckRole;
 import cn.dev33.satoken.stp.StpUtil;
+import com.mu.pojo.dto.CreateAdminReq;
 import com.mu.pojo.dto.LoginReq;
 import com.mu.pojo.dto.RegisterReq;
 import com.mu.pojo.dto.Result;
 import com.mu.pojo.dto.UpdateProfileReq;
+import com.mu.pojo.entity.Role;
+import com.mu.pojo.entity.User;
 import com.mu.pojo.vo.UserInfoVo;
 import com.mu.service.RolePermissionService;
 import com.mu.service.UserService;
@@ -59,6 +63,31 @@ public class UserController {
     @PutMapping("/profile")
     public Result<Void> updateProfile(@Valid @RequestBody UpdateProfileReq req) {
         userService.updateProfile(req);
+        return Result.ok();
+    }
+
+    /** 创建管理员 */
+    @SaCheckRole("super_admin")
+    @PostMapping("/admin")
+    public Result<Void> createAdmin(@Valid @RequestBody CreateAdminReq req) {
+        userService.createAdmin(req);
+        return Result.ok();
+    }
+
+    /** 启用/禁用管理员 */
+    @SaCheckRole("super_admin")
+    @PutMapping("/{id}/status")
+    public Result<Void> toggleStatus(@PathVariable Long id) {
+        User user = userService.getById(id);
+        if(user == null) {
+            throw new RuntimeException("管理员不存在");
+        }
+        if(user.getRoleId().equals(Role.SUPER_ADMIN)){
+            throw new RuntimeException("禁止禁用超级管理员");
+        }
+        Integer newStatus = user.getStatus() != null && user.getStatus().equals(User.ENABLE)
+                ? User.DISABLE : User.ENABLE;
+        userService.updateById(new User().setId(id).setStatus(newStatus));
         return Result.ok();
     }
 }

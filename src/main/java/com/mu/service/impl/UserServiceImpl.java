@@ -5,6 +5,7 @@ import cn.hutool.crypto.digest.DigestUtil;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.spring.service.impl.ServiceImpl;
 import com.mu.mapper.UserMapper;
+import com.mu.pojo.dto.CreateAdminReq;
 import com.mu.pojo.dto.LoginReq;
 import com.mu.pojo.dto.RegisterReq;
 import com.mu.pojo.dto.UpdateProfileReq;
@@ -61,5 +62,22 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
                 .setPassword(DigestUtil.md5Hex(req.getPassword()))
                 .setAvatarUrl(req.getAvatarUrl());
         this.updateById(user);
+    }
+
+    @Override
+    public void createAdmin(CreateAdminReq req) {
+        User exist = this.getOne(QueryWrapper.create()
+                .where(USER.USERNAME.eq(req.getUsername())));
+        if (exist != null) {
+            throw new RuntimeException("用户名已存在");
+        }
+        User user = new User()
+                .setUsername(req.getUsername())
+                .setPassword(DigestUtil.md5Hex("123456"))
+                .setNickname(req.getUsername())
+                .setRoleId(req.getRoleId())
+                .setRegisterSource("system")
+                .setStatus(User.ENABLE);
+        this.save(user);
     }
 }
