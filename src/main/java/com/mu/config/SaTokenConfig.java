@@ -22,6 +22,7 @@ public class SaTokenConfig implements WebMvcConfigurer {
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(new SaInterceptor(handle -> SaRouter.match("/**")
                 .notMatch("/users/login", "/users/register", "/common/**")
+                .match("/common/files/upload")
                 .check(r -> {
                     StpUtil.checkLogin();
                     long userId = StpUtil.getLoginIdAsLong();

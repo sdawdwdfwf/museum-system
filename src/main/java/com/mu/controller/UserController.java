@@ -4,9 +4,13 @@ import cn.dev33.satoken.annotation.SaCheckRole;
 import cn.dev33.satoken.stp.StpUtil;
 import com.mu.pojo.dto.CreateAdminReq;
 import com.mu.pojo.dto.LoginReq;
+import com.mu.pojo.dto.PageResult;
 import com.mu.pojo.dto.RegisterReq;
+import com.mu.pojo.dto.UserQueryReq;
+import com.mu.pojo.vo.UserInfoVo;
 import com.mu.pojo.dto.Result;
 import com.mu.pojo.dto.UpdateProfileReq;
+import com.mu.pojo.dto.UserQueryReq;
 import com.mu.pojo.entity.Role;
 import com.mu.pojo.entity.User;
 import com.mu.pojo.vo.UserInfoVo;
@@ -28,7 +32,7 @@ public class UserController {
     private final HttpServletRequest request;
 
     /** 用户注册 */
-    @PostMapping("/register")
+    @PostMapping("/users/register")
     public Result<Void> register(@Valid @RequestBody RegisterReq req) {
         String source = request.getHeader("source");
         userService.register(req, source);
@@ -80,7 +84,7 @@ public class UserController {
     public Result<Void> toggleStatus(@PathVariable Long id) {
         User user = userService.getById(id);
         if(user == null) {
-            throw new RuntimeException("管理员不存在");
+            throw new RuntimeException("用户员不存在");
         }
         if(user.getRoleId().equals(Role.SUPER_ADMIN)){
             throw new RuntimeException("禁止禁用超级管理员");
@@ -89,5 +93,12 @@ public class UserController {
                 ? User.DISABLE : User.ENABLE;
         userService.updateById(new User().setId(id).setStatus(newStatus));
         return Result.ok();
+    }
+
+    /** 查询用户列表 */
+    @SaCheckRole("super_admin")
+    @GetMapping("/list")
+    public Result<PageResult<UserInfoVo>> list(@Valid @ModelAttribute UserQueryReq req) {
+        return Result.ok(userService.page(req));
     }
 }

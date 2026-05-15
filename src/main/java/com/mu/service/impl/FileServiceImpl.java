@@ -1,6 +1,9 @@
 package com.mu.service.impl;
 
+import cn.dev33.satoken.stp.StpUtil;
+import com.mu.pojo.enums.PunishmentTypeEnum;
 import com.mu.service.FileService;
+import com.mu.service.PunishmentService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -20,12 +23,17 @@ import java.util.UUID;
 public class FileServiceImpl implements FileService {
 
     private final S3Client s3Client;
+    private final PunishmentService punishmentService;
 
     @Value("${app.domain}")
     private String domain;
 
     @Override
     public String upload(MultipartFile file) {
+        long userId = StpUtil.getLoginIdAsLong();
+        if (punishmentService.isPunished(userId, PunishmentTypeEnum.FILE_UPLOAD.getCode())) {
+            throw new RuntimeException("您已被禁止上传文件");
+        }
         String bucket = resolveBucket(file.getContentType());
         String key = UUID.randomUUID() + "-" + file.getOriginalFilename();
         try {
