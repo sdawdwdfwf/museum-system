@@ -24,7 +24,6 @@ public class RolePermissionServiceImpl extends ServiceImpl<RoleMapper, Role> imp
     private final PermissionMapper permissionMapper;
 
     @Override
-    @Cacheable(value = "default", key = "'role:' + #userId")
     public List<String> getRoleCodes(Long userId) {
         User user = userService.getById(userId);
         if (user == null || user.getRoleId() == null) {
@@ -35,7 +34,6 @@ public class RolePermissionServiceImpl extends ServiceImpl<RoleMapper, Role> imp
     }
 
     @Override
-    @Cacheable(value = "default", key = "'perm:' + #userId")
     public List<String> getPermCodes(Long userId) {
         User user = userService.getById(userId);
         if (user == null || user.getRoleId() == null) {

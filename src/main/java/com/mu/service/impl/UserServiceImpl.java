@@ -7,6 +7,7 @@ import com.mybatisflex.spring.service.impl.ServiceImpl;
 import com.mu.mapper.UserMapper;
 import com.mu.pojo.dto.LoginReq;
 import com.mu.pojo.dto.RegisterReq;
+import com.mu.pojo.dto.UpdateProfileReq;
 import com.mu.pojo.entity.Role;
 import com.mu.pojo.entity.User;
 import com.mu.service.UserService;
@@ -49,5 +50,16 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         }
         StpUtil.login(user.getId());
         return StpUtil.getTokenValue();
+    }
+
+    @Override
+    public void updateProfile(UpdateProfileReq req) {
+        long userId = StpUtil.getLoginIdAsLong();
+        User user = new User()
+                .setId(userId)
+                .setNickname(req.getNickname())
+                .setPassword(DigestUtil.md5Hex(req.getPassword()))
+                .setAvatarUrl(req.getAvatarUrl());
+        this.updateById(user);
     }
 }
