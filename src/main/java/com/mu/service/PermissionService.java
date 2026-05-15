@@ -1,13 +1,11 @@
 package com.mu.service;
 
 import com.mybatisflex.core.service.IService;
-import com.mu.pojo.entity.Role;
+import com.mu.pojo.entity.Permission;
 
 import java.util.List;
 
-public interface RolePermissionService extends IService<Role> {
-
-    List<String> getRoleCodes(Long userId);
+public interface PermissionService extends IService<Permission> {
 
     List<String> getPermCodes(Long userId);
 }

@@ -10,6 +10,8 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
+import java.util.Objects;
+
 @Configuration
 @RequiredArgsConstructor
 public class SaTokenConfig implements WebMvcConfigurer {
@@ -25,7 +27,7 @@ public class SaTokenConfig implements WebMvcConfigurer {
                         StpUtil.checkLogin();
                         long userId = StpUtil.getLoginIdAsLong();
                         User user = userMapper.selectOneById(userId);
-                        if (user != null && User.DISABLE.equals(user.getStatus())) {
+                        if (user != null && Objects.equals(user.getStatus(), User.DISABLE)) {
                             throw new RuntimeException("账号已被禁用");
                         }
                     });

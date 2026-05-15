@@ -10,7 +10,7 @@ import com.mu.pojo.dto.UpdateProfileReq;
 import com.mu.pojo.entity.Role;
 import com.mu.pojo.entity.User;
 import com.mu.pojo.vo.UserInfoVo;
-import com.mu.service.RolePermissionService;
+import com.mu.service.PermissionService;
 import com.mu.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -24,7 +24,7 @@ import org.springframework.web.bind.annotation.*;
 public class UserController {
 
     private final UserService userService;
-    private final RolePermissionService rolePermissionService;
+    private final PermissionService permissionService;
     private final HttpServletRequest request;
 
     /** 用户注册 */
@@ -54,7 +54,7 @@ public class UserController {
         long userId = StpUtil.getLoginIdAsLong();
         UserInfoVo vo = userService.getOneAs(userService.queryChain().where("id = ?", userId), UserInfoVo.class);
         if (vo != null && "system".equals(vo.getRegisterSource())) {
-            vo.setPermissions(rolePermissionService.getPermCodes(userId));
+            vo.setPermissions(permissionService.getPermCodes(userId));
         }
         return Result.ok(vo);
     }
