@@ -36,8 +36,10 @@ sa-token:
   # 是否输出操作日志
   is-log: true
 
+app:
+  domain: http://localhost:8080
+
 rustfs:
   endpoint: http://localhost:9000
   access-key: admin
   secret-key: 123456
-  bucket-name: my-bucket

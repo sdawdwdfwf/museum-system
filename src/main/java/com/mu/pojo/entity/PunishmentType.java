@@ -3,6 +3,7 @@ package com.mu.pojo.entity;
 import com.mybatisflex.annotation.Id;
 import com.mybatisflex.annotation.KeyType;
 import com.mybatisflex.annotation.Table;
+import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 import lombok.experimental.Accessors;
 
@@ -15,7 +16,7 @@ public class PunishmentType {
     @Id(keyType = KeyType.Auto)
     private Integer id;
 
-    /** 处罚类型唯一标识（如 ban_comment） */
+    /** 处罚类型唯一标识（如 comment、file_upload） */
     private String typeCode;
 
     /** 处罚名称（如 禁止评论） */
