@@ -6,10 +6,12 @@ import com.mybatisflex.annotation.KeyType;
 import com.mybatisflex.annotation.RelationManyToOne;
 import com.mybatisflex.annotation.Table;
 import lombok.Data;
+import lombok.experimental.Accessors;
 
 import java.time.LocalDateTime;
 
 @Data
+@Accessors(chain = true)
 @Table("sys_user_punishment")
 public class UserPunishment {
 
