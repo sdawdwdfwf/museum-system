@@ -46,7 +46,7 @@ public class ContentReviewServiceImpl extends ServiceImpl<ContentReviewMapper, C
                 System.currentTimeMillis());
     }
 
-    @Scheduled(fixedDelay = 0)
+    /*@Scheduled(fixedDelay = 100)
     public void autoReview() throws InterruptedException {
         Set<String> ids = redisTemplate.opsForZSet().rangeByScore(REVIEW_QUEUE, 0,
                 System.currentTimeMillis(), 0, 1);
@@ -66,7 +66,7 @@ public class ContentReviewServiceImpl extends ServiceImpl<ContentReviewMapper, C
                     .setReviewTime(LocalDateTime.now());
             this.updateById(review);
         }
-    }
+    }*/
 
     private boolean autoCheck(ContentReview review) {
         if (review.getContentText() == null || review.getContentText().isBlank()) {
