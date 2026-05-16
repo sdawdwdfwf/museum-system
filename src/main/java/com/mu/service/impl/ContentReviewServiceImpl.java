@@ -46,27 +46,27 @@ public class ContentReviewServiceImpl extends ServiceImpl<ContentReviewMapper, C
                 System.currentTimeMillis());
     }
 
-    @Scheduled(fixedDelay = 0)
-    public void autoReview() throws InterruptedException {
-        Set<String> ids = redisTemplate.opsForZSet().rangeByScore(REVIEW_QUEUE, 0,
-                System.currentTimeMillis(), 0, 1);
-        if (ids == null || ids.isEmpty()) {
-            Thread.sleep(500);
-            return;
-        }
-        Long id = Long.valueOf(ids.iterator().next());
-        redisTemplate.opsForZSet().remove(REVIEW_QUEUE, id.toString());
-        ContentReview review = this.getById(id);
-        if (review == null) {
-            return;
-        }
-        boolean passed = autoCheck(review);
-        if (passed) {
-            review.setStatus(ContentReview.APPROVED)
-                    .setReviewTime(LocalDateTime.now());
-            this.updateById(review);
-        }
-    }
+//    @Scheduled(fixedDelay = 0)
+//    public void autoReview() throws InterruptedException {
+//        Set<String> ids = redisTemplate.opsForZSet().rangeByScore(REVIEW_QUEUE, 0,
+//                System.currentTimeMillis(), 0, 1);
+//        if (ids == null || ids.isEmpty()) {
+//            Thread.sleep(500);
+//            return;
+//        }
+//        Long id = Long.valueOf(ids.iterator().next());
+//        redisTemplate.opsForZSet().remove(REVIEW_QUEUE, id.toString());
+//        ContentReview review = this.getById(id);
+//        if (review == null) {
+//            return;
+//        }
+//        boolean passed = autoCheck(review);
+//        if (passed) {
+//            review.setStatus(ContentReview.APPROVED)
+//                    .setReviewTime(LocalDateTime.now());
+//            this.updateById(review);
+//        }
+//    }
 
     private boolean autoCheck(ContentReview review) {
         if (review.getContentText() == null || review.getContentText().isBlank()) {
