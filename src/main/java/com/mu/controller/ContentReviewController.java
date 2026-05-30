@@ -5,7 +5,9 @@ import com.mu.pojo.dto.ContentReviewQueryReq;
 import com.mu.pojo.dto.PageResult;
 import com.mu.pojo.dto.Result;
 import com.mu.pojo.dto.ReviewBatchReq;
+import com.mu.pojo.dto.ReviewStatsQueryReq;
 import com.mu.pojo.entity.ContentReview;
+import com.mu.pojo.vo.ReviewStatsVo;
 import com.mu.service.ContentReviewService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +30,13 @@ public class ContentReviewController {
     @GetMapping
     public Result<PageResult<ContentReview>> list(@Valid ContentReviewQueryReq req) {
         return Result.ok(contentReviewService.page(req));
+    }
+
+    /** 审核统计 */
+    @SaCheckRole("super_admin")
+    @GetMapping("/stats")
+    public Result<ReviewStatsVo> stats(@Valid ReviewStatsQueryReq req) {
+        return Result.ok(contentReviewService.stats(req));
     }
 
     /** 批量通过审核 */

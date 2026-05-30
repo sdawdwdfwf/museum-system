@@ -1,82 +1,61 @@
 package com.mu.service.impl;
 
 import cn.dev33.satoken.stp.StpUtil;
-import com.mu.pojo.entity.SensitiveWord;
 import com.mybatisflex.core.paginate.Page;
+import com.mybatisflex.core.query.QueryMethods;
 import com.mybatisflex.core.query.QueryWrapper;
+import static com.mybatisflex.core.query.QueryMethods.case_;
+import static com.mybatisflex.core.query.QueryMethods.sum;
 import com.mybatisflex.spring.service.impl.ServiceImpl;
 import com.mu.mapper.ContentReviewMapper;
 import com.mu.pojo.dto.ContentReviewQueryReq;
 import com.mu.pojo.dto.PageResult;
+import com.mu.pojo.dto.ReviewStatsQueryReq;
 import com.mu.pojo.dto.SubmitReviewReq;
 import com.mu.pojo.entity.ContentReview;
+import com.mu.pojo.entity.SensitiveWord;
+import com.mu.pojo.vo.ReviewStatsVo;
 import com.mu.service.ContentReviewService;
 import com.mu.service.SensitiveWordService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Set;
-import java.util.concurrent.TimeUnit;
+
+import static com.mu.pojo.entity.table.ContentReviewTableDef.CONTENT_REVIEW;
 
 @Service
 @RequiredArgsConstructor
 public class ContentReviewServiceImpl extends ServiceImpl<ContentReviewMapper, ContentReview> implements ContentReviewService {
 
-    private static final String REVIEW_QUEUE = "review:queue";
-
-    private final StringRedisTemplate redisTemplate;
     private final SensitiveWordService sensitiveWordService;
 
     @Override
-    public void submit(SubmitReviewReq req) {
+    public boolean submit(SubmitReviewReq req) {
+        boolean passed = autoCheck(req.getContentText());
         ContentReview review = new ContentReview()
                 .setUserId(req.getUserId())
                 .setContentType(req.getContentType())
                 .setContentText(req.getContentText())
                 .setMediaUrl(req.getMediaUrl())
                 .setSourceSystem(req.getSourceSystem())
-                .setStatus(ContentReview.PENDING);
+                .setStatus(passed ? ContentReview.APPROVED : ContentReview.PENDING)
+                .setReviewTime(passed ? LocalDateTime.now() : null);
         this.save(review);
-        redisTemplate.opsForZSet().add(REVIEW_QUEUE, review.getId().toString(),
-                System.currentTimeMillis());
+        return passed;
     }
 
-    /*@Scheduled(fixedDelay = 100)
-    public void autoReview() throws InterruptedException {
-        Set<String> ids = redisTemplate.opsForZSet().rangeByScore(REVIEW_QUEUE, 0,
-                System.currentTimeMillis(), 0, 1);
-        if (ids == null || ids.isEmpty()) {
-            Thread.sleep(500);
-            return;
-        }
-        Long id = Long.valueOf(ids.iterator().next());
-        redisTemplate.opsForZSet().remove(REVIEW_QUEUE, id.toString());
-        ContentReview review = this.getById(id);
-        if (review == null) {
-            return;
-        }
-        boolean passed = autoCheck(review);
-        if (passed) {
-            review.setStatus(ContentReview.APPROVED)
-                    .setReviewTime(LocalDateTime.now());
-            this.updateById(review);
-        }
-    }*/
-
-    private boolean autoCheck(ContentReview review) {
-        if (review.getContentText() == null || review.getContentText().isBlank()) {
+    private boolean autoCheck(String contentText) {
+        if (contentText == null || contentText.isBlank()) {
             return true;
         }
         List<String> words = sensitiveWordService.list().stream()
                 .map(SensitiveWord::getWord)
                 .toList();
         for (String word : words) {
-            if (review.getContentText().contains(word)) {
+            if (contentText.contains(word)) {
                 return false;
             }
         }
@@ -127,5 +106,26 @@ public class ContentReviewServiceImpl extends ServiceImpl<ContentReviewMapper, C
                         .setReviewTime(now))
                 .toList();
         this.updateBatch(list);
+    }
+
+    @Override
+    public ReviewStatsVo stats(ReviewStatsQueryReq req) {
+        LocalDateTime startTime = req.getStartDate() != null
+                ? req.getStartDate().atStartOfDay() : LocalDateTime.now().minusDays(30).toLocalDate().atStartOfDay();
+        LocalDateTime endTime = req.getEndDate() != null
+                ? req.getEndDate().plusDays(1).atStartOfDay() : LocalDateTime.now().plusDays(1).toLocalDate().atStartOfDay();
+        QueryWrapper qw = QueryWrapper.create()
+                .select(QueryMethods.count().as("total_count"),
+                        sum(case_().when(CONTENT_REVIEW.STATUS.eq(ContentReview.APPROVED)).then(1).else_(0).end()).as("approved_count"),
+                        sum(case_().when(CONTENT_REVIEW.STATUS.eq(ContentReview.REJECTED)).then(1).else_(0).end()).as("rejected_count"))
+                .where(CONTENT_REVIEW.STATUS.in(ContentReview.APPROVED, ContentReview.REJECTED))
+                .and(CONTENT_REVIEW.CREATE_TIME.between(startTime, endTime))
+                .and(CONTENT_REVIEW.REVIEWER_ID.eq(req.getReviewerId(), req.getReviewerId() != null));
+        ReviewStatsVo vo = mapper.selectOneByQueryAs(qw, ReviewStatsVo.class);
+        if (vo != null && vo.getTotalCount() > 0) {
+            vo.setApprovalRate(String.format("%.1f%%", vo.getApprovedCount() * 100.0 / vo.getTotalCount()));
+            vo.setRejectionRate(String.format("%.1f%%", vo.getRejectedCount() * 100.0 / vo.getTotalCount()));
+        }
+        return vo;
     }
 }
