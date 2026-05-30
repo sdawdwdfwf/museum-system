@@ -72,6 +72,15 @@ public class BackupController {
         return Result.ok();
     }
 
+    /** 从备份恢复数据库 */
+    @Log(operation = "数据库恢复", target = "数据管理")
+    @SaCheckPermission("backup:manage")
+    @PostMapping("/{id}/restore")
+    public Result<Void> restore(@PathVariable Long id) {
+        backupService.restore(id);
+        return Result.ok();
+    }
+
     /** 下载备份文件 */
     @SaCheckPermission("backup:manage")
     @GetMapping("/{id}/download")

@@ -11,6 +11,8 @@ public interface BackupService extends IService<BackupRecord> {
 
     BackupRecord backup();
 
+    void restore(Long id);
+
     PageResult<BackupRecord> page(PageQuery req);
 
     File getFile(Long id);
