@@ -8,6 +8,7 @@ import com.mu.pojo.dto.PageResult;
 import com.mu.pojo.dto.RelicExportReq;
 import com.mu.pojo.dto.Result;
 import com.mu.pojo.entity.CulturalRelic;
+import com.mu.pojo.vo.RelicDetailVo;
 import com.mu.service.CulturalRelicService;
 
 import java.util.Map;
@@ -48,8 +49,8 @@ public class CulturalRelicController {
 
     /** 获取文物详情 */
     @GetMapping("/{id}")
-    public Result<CulturalRelic> detail(@PathVariable Long id) {
-        return Result.ok(culturalRelicService.getById(id));
+    public Result<RelicDetailVo> detail(@PathVariable Long id) {
+        return Result.ok(culturalRelicService.getDetailVo(id));
     }
 
     /** 获取文物详情（含知识图谱关联实体） */
