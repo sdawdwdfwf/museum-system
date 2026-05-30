@@ -17,21 +17,32 @@ public class BackupRecord {
     @Id(keyType = KeyType.Auto)
     private Long id;
 
-    /** 备份时间 */
+    /**
+     * 备份时间
+     */
     @Column(onInsertValue = "now()")
     private LocalDateTime backupTime;
 
-    /** 文件大小/byte */
+    /**
+     * 文件大小/byte
+     */
     private Long fileSize;
 
-    /** 备份文件存储路径 */
+    /**
+     * 备份文件存储路径
+     */
     private String filePath;
 
-    /** 操作人ID */
+    /**
+     * 操作人ID
+     */
     private Long operatorId;
 
-    /** 状态：1成功 0失败 */
-    public static final int SUCCESS = 1;
-    public static final int FAILURE = 0;
+    /**
+     * 状态： 0进行中 1成功 2失败
+     */
+    public static final Integer PROCESS = 0;
+    public static final Integer SUCCESS = 1;
+    public static final Integer FAILURE = 2;
     private Integer status;
 }

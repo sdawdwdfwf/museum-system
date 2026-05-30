@@ -17,6 +17,7 @@ import com.mu.pojo.dto.PageResult;
 import com.mu.pojo.entity.CulturalRelic;
 import com.mu.pojo.entity.KgRelation;
 import com.mu.pojo.entity.UserLike;
+import com.mu.pojo.vo.RelicDetailVo;
 import com.mu.service.CulturalRelicService;
 import com.mu.service.KgEntityService;
 import lombok.RequiredArgsConstructor;
@@ -36,17 +37,6 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import com.mu.service.CulturalRelicService;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.multipart.MultipartFile;
-
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.time.LocalDateTime;
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -75,6 +65,33 @@ public class CulturalRelicServiceImpl extends ServiceImpl<CulturalRelicMapper, C
         Page<CulturalRelic> page = new Page<>(req.getPageNum(), req.getPageSize());
         Page<CulturalRelic> result = this.page(page, qw);
         return new PageResult<>(result.getRecords(), result.getTotalRow(), req.getPageNum(), req.getPageSize());
+    }
+
+    @Override
+    public RelicDetailVo getDetailVo(Long id) {
+        CulturalRelic relic = this.getById(id);
+        if (relic == null) {
+            return null;
+        }
+        RelicDetailVo vo = new RelicDetailVo();
+        vo.setId(relic.getId());
+        vo.setName(relic.getName());
+        vo.setDynasty(relic.getDynasty());
+        vo.setType(relic.getType());
+        vo.setMuseum(relic.getMuseum());
+        vo.setMaterial(relic.getMaterial());
+        vo.setDescription(relic.getDescription());
+        vo.setCoverImage(relic.getCoverImage());
+        try {
+            long userId = StpUtil.getLoginIdAsLong();
+            vo.setLiked(userLikeMapper.selectOneByQuery(QueryWrapper.create()
+                    .where("user_id = ?", userId)
+                    .and("target_type = ?", UserLike.Relic)
+                    .and("target_id = ?", id)) != null);
+        } catch (Exception e) {
+            vo.setLiked(false);
+        }
+        return vo;
     }
 
     @Override

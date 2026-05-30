@@ -1,6 +1,8 @@
 package com.mu.controller;
 
+import cn.dev33.satoken.annotation.SaCheckDisable;
 import cn.dev33.satoken.annotation.SaCheckLogin;
+import com.mu.annotation.Log;
 import com.mu.pojo.dto.Result;
 import com.mu.service.FileService;
 import jakarta.servlet.http.HttpServletResponse;
@@ -26,7 +28,9 @@ public class CommonController {
     private final FileService fileService;
 
     /** 上传文件 */
+    @Log(operation = "文件上传", target = "文件管理")
     @SaCheckLogin
+    @SaCheckDisable("upload")
     @PostMapping("/files/upload")
     public Result<String> upload(@RequestParam MultipartFile file) {
         return Result.ok(fileService.upload(file));

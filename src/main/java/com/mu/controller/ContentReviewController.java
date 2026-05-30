@@ -1,6 +1,7 @@
 package com.mu.controller;
 
-import cn.dev33.satoken.annotation.SaCheckRole;
+import cn.dev33.satoken.annotation.SaCheckPermission;
+import com.mu.annotation.Log;
 import com.mu.pojo.dto.ContentReviewQueryReq;
 import com.mu.pojo.dto.PageResult;
 import com.mu.pojo.dto.Result;
@@ -26,21 +27,22 @@ public class ContentReviewController {
     private final ContentReviewService contentReviewService;
 
     /** 分页查询审核列表 */
-    @SaCheckRole("super_admin")
+    @SaCheckPermission("review:list")
     @GetMapping
     public Result<PageResult<ContentReview>> list(@Valid ContentReviewQueryReq req) {
         return Result.ok(contentReviewService.page(req));
     }
 
     /** 审核统计 */
-    @SaCheckRole("super_admin")
+    @SaCheckPermission("review:stats")
     @GetMapping("/stats")
     public Result<ReviewStatsVo> stats(@Valid ReviewStatsQueryReq req) {
         return Result.ok(contentReviewService.stats(req));
     }
 
     /** 批量通过审核 */
-    @SaCheckRole("super_admin")
+    @Log(operation = "批量通过审核", target = "内容审核")
+    @SaCheckPermission("review:approve")
     @PutMapping("/approve")
     public Result<Void> approveBatch(@Valid @RequestBody ReviewBatchReq req) {
         contentReviewService.approveBatch(req.getIds());
@@ -48,7 +50,8 @@ public class ContentReviewController {
     }
 
     /** 批量拒绝审核 */
-    @SaCheckRole("super_admin")
+    @Log(operation = "批量拒绝审核", target = "内容审核")
+    @SaCheckPermission("review:reject")
     @PutMapping("/reject")
     public Result<Void> rejectBatch(@Valid @RequestBody ReviewBatchReq req) {
         if (req.getReason() == null || req.getReason().isBlank()) {

@@ -1,6 +1,7 @@
 package com.mu.controller;
 
 import cn.dev33.satoken.annotation.SaCheckLogin;
+import com.mu.annotation.Log;
 import com.mu.pojo.dto.Result;
 import com.mu.pojo.dto.UpdateFolderReq;
 import com.mu.pojo.entity.CulturalRelic;
@@ -34,6 +35,7 @@ public class CollectionController {
     }
 
     /** 修改收藏夹信息 */
+    @Log(operation = "修改收藏夹", target = "收藏管理")
     @PutMapping("/{folderId}")
     public Result<Void> update(@PathVariable Long folderId, @Valid @RequestBody UpdateFolderReq req) {
         collectionService.updateFolder(folderId, req);
@@ -41,6 +43,7 @@ public class CollectionController {
     }
 
     /** 收藏文物 */
+    @Log(operation = "收藏文物", target = "收藏管理")
     @PostMapping("/{folderId}/relics/{relicId}")
     public Result<Void> addRelic(@PathVariable Long folderId, @PathVariable Long relicId) {
         collectionService.addRelic(folderId, relicId);

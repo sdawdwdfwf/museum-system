@@ -5,8 +5,11 @@ import lombok.Data;
 @Data
 public class Result<T> {
 
+    /** 状态码 */
     private Integer code;
+    /** 提示信息 */
     private String message;
+    /** 响应数据 */
     private T data;
 
     public static <T> Result<T> ok(T data) {

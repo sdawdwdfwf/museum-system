@@ -1,13 +1,15 @@
 package com.mu.controller;
 
 import cn.dev33.satoken.annotation.SaCheckLogin;
-import cn.dev33.satoken.annotation.SaCheckRole;
+import cn.dev33.satoken.annotation.SaCheckPermission;
+import com.mu.annotation.Log;
 import com.mu.pojo.dto.CulturalRelicQueryReq;
 import com.mu.pojo.dto.CulturalRelicReq;
 import com.mu.pojo.dto.PageResult;
 import com.mu.pojo.dto.RelicExportReq;
 import com.mu.pojo.dto.Result;
 import com.mu.pojo.entity.CulturalRelic;
+import com.mu.pojo.vo.RelicDetailVo;
 import com.mu.service.CulturalRelicService;
 
 import java.util.Map;
@@ -24,13 +26,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import com.mu.pojo.dto.Result;
-import com.mu.pojo.entity.CulturalRelic;
-import com.mu.service.CulturalRelicService;
-import jakarta.servlet.http.HttpServletResponse;
-import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -54,8 +49,8 @@ public class CulturalRelicController {
 
     /** 获取文物详情 */
     @GetMapping("/{id}")
-    public Result<CulturalRelic> detail(@PathVariable Long id) {
-        return Result.ok(culturalRelicService.getById(id));
+    public Result<RelicDetailVo> detail(@PathVariable Long id) {
+        return Result.ok(culturalRelicService.getDetailVo(id));
     }
 
     /** 获取文物详情（含知识图谱关联实体） */
@@ -96,7 +91,8 @@ public class CulturalRelicController {
     }
 
     /** 新增文物 */
-    @SaCheckRole("data_admin")
+    @Log(operation = "新增文物", target = "文物管理")
+    @SaCheckPermission("relic:create")
     @PostMapping
     public Result<Void> addCulturalRelic(@Valid @RequestBody CulturalRelicReq req) {
         culturalRelicService.addCulturalRelic(req);
@@ -104,7 +100,8 @@ public class CulturalRelicController {
     }
 
     /** 修改文物数据 */
-    @SaCheckRole("data_admin")
+    @Log(operation = "修改文物", target = "文物管理")
+    @SaCheckPermission("relic:update")
     @PutMapping("/{id}")
     public Result<Void> updateCulturalRelic(@PathVariable Long id, @Valid @RequestBody CulturalRelicReq req) {
         culturalRelicService.updateCulturalRelic(id, req);
@@ -112,30 +109,17 @@ public class CulturalRelicController {
     }
 
     /** 删除文物数据 */
-    @SaCheckRole("data_admin")
+    @Log(operation = "删除文物", target = "文物管理")
+    @SaCheckPermission("relic:delete")
     @DeleteMapping("/{id}")
     public Result<Void> deleteCulturalRelic(@PathVariable Long id) {
         culturalRelicService.deleteCulturalRelic(id);
         return Result.ok();
     }
 
-    /** 批量导入 */
-    @SaCheckRole("data_admin")
-    @PostMapping("/import")
-    public Result<Void> batchImport(@RequestParam MultipartFile file) {
-        culturalRelicService.batchImport(file);
-        return Result.ok();
-    }
-
-    /** 查询文物数据列表 */
-    @SaCheckRole("data_admin")
-    @GetMapping
-    public Result<PageResult<CulturalRelic>> list(@Valid @ModelAttribute CulturalRelicQueryReq req) {
-        return Result.ok(culturalRelicService.page(req));
-    }
-
     /** 批量导入（CSV/JSON格式） */
-    @SaCheckRole("data_admin")
+    @Log(operation = "批量导入文物", target = "文物管理")
+    @SaCheckPermission("relic:import")
     @PostMapping("/import")
     public Result<Void> batchImport(@RequestParam("file") MultipartFile file) {
         culturalRelicService.batchImport(file);
