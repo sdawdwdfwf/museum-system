@@ -1,7 +1,7 @@
 package com.mu.controller;
 
 import cn.dev33.satoken.annotation.SaCheckLogin;
-import cn.dev33.satoken.annotation.SaCheckRole;
+import cn.dev33.satoken.annotation.SaCheckPermission;
 import cn.dev33.satoken.stp.StpUtil;
 import com.mu.pojo.dto.Result;
 import com.mu.pojo.dto.UpdateRolePermReq;
@@ -36,14 +36,14 @@ public class PermissionController {
     }
 
     /** 列出所有权限 */
-    @SaCheckRole("super_admin")
+    @SaCheckPermission("perm:list")
     @GetMapping("/list")
     public Result<List<Permission>> list() {
         return Result.ok(permissionService.list());
     }
 
     /** 修改对应角色权限 */
-    @SaCheckRole("super_admin")
+    @SaCheckPermission("role:update-perms")
     @PutMapping("/role_perms")
     public Result<Void> updateRolePermissions(@Valid @RequestBody UpdateRolePermReq req) {
         roleService.updateRolePermissions(req.getRoleId(), req.getPermIds());

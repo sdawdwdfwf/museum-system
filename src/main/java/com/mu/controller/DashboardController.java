@@ -1,6 +1,6 @@
 package com.mu.controller;
 
-import cn.dev33.satoken.annotation.SaCheckRole;
+import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.mu.pojo.dto.Result;
 import com.mu.pojo.vo.DashboardGrowthVo;
 import com.mu.pojo.vo.DashboardRealTimeVo;
@@ -18,25 +18,27 @@ import java.util.Map;
 /** 数据看板接口 */
 @RestController
 @RequestMapping("/dashboard")
-@SaCheckRole("super_admin")
 @RequiredArgsConstructor
 public class DashboardController {
 
     private final DashboardService dashboardService;
 
     /** 实时数据统计 */
+    @SaCheckPermission("dashboard:view")
     @GetMapping("/real-time")
     public Result<DashboardRealTimeVo> realTime() {
         return Result.ok(dashboardService.realTime());
     }
 
     /** 访问量统计 */
+    @SaCheckPermission("dashboard:view")
     @GetMapping("/visits")
     public Result<Map<String, Map<String, Long>>> visits() {
         return Result.ok(dashboardService.visits());
     }
 
     /** 数据增长统计 */
+    @SaCheckPermission("dashboard:view")
     @GetMapping("/growth")
     public Result<Map<String, DashboardGrowthVo>> growth(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate) {

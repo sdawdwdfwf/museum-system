@@ -23,6 +23,4 @@ public interface PunishmentService extends IService<UserPunishment> {
     PageResult<UserPunishment> listPunishments(PageQuery req);
 
     void revoke(Long id);
-
-    boolean isPunished(Long userId, String typeName);
 }

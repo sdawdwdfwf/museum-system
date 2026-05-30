@@ -15,9 +15,7 @@ import com.mu.pojo.entity.UserComment;
 import com.mu.pojo.entity.UserCommentImage;
 import com.mu.pojo.entity.UserLike;
 import com.mu.pojo.vo.CommentVo;
-import com.mu.pojo.enums.PunishmentTypeEnum;
 import com.mu.service.ContentReviewService;
-import com.mu.service.PunishmentService;
 import com.mu.service.UserCommentService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -33,16 +31,12 @@ public class UserCommentServiceImpl extends ServiceImpl<UserCommentMapper, UserC
 
     private final UserCommentImageMapper imageMapper;
     private final UserLikeMapper userLikeMapper;
-    private final PunishmentService punishmentService;
     private final ContentReviewService contentReviewService;
 
     @Override
     @Transactional
     public void create(CreateCommentReq req) {
         long userId = StpUtil.getLoginIdAsLong();
-        if (punishmentService.isPunished(userId, PunishmentTypeEnum.COMMENT.getCode())) {
-            throw new RuntimeException("您已被禁止评论");
-        }
         boolean passed = contentReviewService.submit(new SubmitReviewReq()
                 .setUserId(userId)
                 .setContentType("comment")

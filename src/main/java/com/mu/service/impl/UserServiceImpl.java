@@ -53,6 +53,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         if (user.getStatus() == null || user.getStatus().equals(User.DISABLE)) {
             throw new RuntimeException("账号已被禁用");
         }
+        StpUtil.checkDisable(user.getId(), "account");
         StpUtil.login(user.getId());
         return StpUtil.getTokenValue();
     }

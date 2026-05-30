@@ -1,5 +1,6 @@
 package com.mu.controller;
 
+import cn.dev33.satoken.annotation.SaCheckDisable;
 import cn.dev33.satoken.annotation.SaCheckLogin;
 import com.mu.pojo.dto.CommentQueryReq;
 import com.mu.pojo.dto.CreateCommentReq;
@@ -33,6 +34,7 @@ public class UserCommentController {
 
     /** 发表评论 */
     @SaCheckLogin
+    @SaCheckDisable("comment")
     @PostMapping
     public Result<Void> create(@Valid @RequestBody CreateCommentReq req) {
         userCommentService.create(req);

@@ -18,8 +18,7 @@
 mysql -u root -p
 
 # 执行SQL脚本
-source db.sql
-source test_data.sql
+source test_db.sql
 ```
 
 ### 2. 配置应用

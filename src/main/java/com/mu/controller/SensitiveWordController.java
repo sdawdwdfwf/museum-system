@@ -1,6 +1,6 @@
 package com.mu.controller;
 
-import cn.dev33.satoken.annotation.SaCheckRole;
+import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.mu.pojo.dto.BatchSensitiveWordReq;
 import com.mu.pojo.dto.IdsReq;
 import com.mu.pojo.dto.PageQuery;
@@ -22,13 +22,13 @@ import org.springframework.web.multipart.MultipartFile;
 /** 敏感词接口 */
 @RestController
 @RequestMapping("/sensitive-words")
-@SaCheckRole("super_admin")
 @RequiredArgsConstructor
 public class SensitiveWordController {
 
     private final SensitiveWordService sensitiveWordService;
 
     /** 批量添加敏感词 */
+    @SaCheckPermission("sensitive-word:add")
     @PostMapping("/batch")
     public Result<Void> addBatch(@Valid @RequestBody BatchSensitiveWordReq req) {
         sensitiveWordService.addBatch(req.getWords(), req.getCategory());
@@ -36,12 +36,14 @@ public class SensitiveWordController {
     }
 
     /** 分页列出敏感词 */
+    @SaCheckPermission("sensitive-word:list")
     @GetMapping
     public Result<PageResult<SensitiveWord>> list(@Valid PageQuery req) {
         return Result.ok(sensitiveWordService.page(req));
     }
 
     /** 从文件批量导入敏感词 */
+    @SaCheckPermission("sensitive-word:import")
     @PostMapping("/import")
     public Result<Void> importFromFile(@RequestParam MultipartFile file,
                                        @RequestParam(required = false) String category) {
@@ -50,6 +52,7 @@ public class SensitiveWordController {
     }
 
     /** 批量删除敏感词 */
+    @SaCheckPermission("sensitive-word:delete")
     @DeleteMapping
     public Result<Void> deleteBatch(@Valid @RequestBody IdsReq req) {
         sensitiveWordService.removeByIds(req.getIds());

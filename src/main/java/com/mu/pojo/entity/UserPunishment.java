@@ -37,8 +37,8 @@ public class UserPunishment {
     private LocalDateTime endTime;
 
     /** 状态：1生效中 0已解除/已过期 */
-    public static final int ACTIVE = 1;
-    public static final int REVOKED = 0;
+    public static final Integer ACTIVE = 1;
+    public static final Integer REVOKED = 0;
     private Integer status;
 
     @Column(onInsertValue = "now()")

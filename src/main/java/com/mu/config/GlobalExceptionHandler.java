@@ -1,16 +1,28 @@
 package com.mu.config;
 
+import cn.dev33.satoken.exception.DisableServiceException;
 import cn.dev33.satoken.exception.NotLoginException;
 import cn.dev33.satoken.exception.NotPermissionException;
 import cn.dev33.satoken.exception.NotRoleException;
+import com.mybatisflex.core.query.QueryWrapper;
+import com.mu.mapper.PunishmentTypeMapper;
 import com.mu.pojo.dto.Result;
+import com.mu.pojo.entity.PunishmentType;
+import jakarta.annotation.Resource;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    @Resource
+    private PunishmentTypeMapper punishmentTypeMapper;
 
     /** 参数校验异常 */
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -20,6 +32,25 @@ public class GlobalExceptionHandler {
                 .findFirst()
                 .orElse("参数校验失败");
         return Result.fail(message);
+    }
+
+    /** 账号封禁异常 */
+    @ExceptionHandler(DisableServiceException.class)
+    public Result<Void> handleDisableServiceException(DisableServiceException e) {
+        String serviceName = e.getService().toString();
+        PunishmentType type = punishmentTypeMapper.selectOneByQuery(
+                QueryWrapper.create().where("type_code = ?", serviceName));
+        String typeDesc = type != null ? type.getTypeName() : serviceName;
+        long deadline = e.getDisableTime();
+        String message;
+        if (deadline == -1) {
+            message = "您已被永久" + typeDesc;
+        } else {
+            LocalDateTime endTime = LocalDateTime.ofInstant(
+                    java.time.Instant.ofEpochSecond(deadline), ZoneId.systemDefault());
+            message = "您已被" + typeDesc + "，截至 " + endTime.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        }
+        return Result.fail(403, message);
     }
 
     /** 业务异常 */

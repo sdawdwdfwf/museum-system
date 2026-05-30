@@ -1,7 +1,7 @@
 package com.mu.controller;
 
 import cn.dev33.satoken.annotation.SaCheckLogin;
-import cn.dev33.satoken.annotation.SaCheckRole;
+import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.mu.pojo.dto.CulturalRelicQueryReq;
 import com.mu.pojo.dto.CulturalRelicReq;
 import com.mu.pojo.dto.PageResult;
@@ -91,7 +91,7 @@ public class CulturalRelicController {
     }
 
     /** 新增文物 */
-    @SaCheckRole("data_admin")
+    @SaCheckPermission("relic:create")
     @PostMapping
     public Result<Void> addCulturalRelic(@Valid @RequestBody CulturalRelicReq req) {
         culturalRelicService.addCulturalRelic(req);
@@ -99,7 +99,7 @@ public class CulturalRelicController {
     }
 
     /** 修改文物数据 */
-    @SaCheckRole("data_admin")
+    @SaCheckPermission("relic:update")
     @PutMapping("/{id}")
     public Result<Void> updateCulturalRelic(@PathVariable Long id, @Valid @RequestBody CulturalRelicReq req) {
         culturalRelicService.updateCulturalRelic(id, req);
@@ -107,7 +107,7 @@ public class CulturalRelicController {
     }
 
     /** 删除文物数据 */
-    @SaCheckRole("data_admin")
+    @SaCheckPermission("relic:delete")
     @DeleteMapping("/{id}")
     public Result<Void> deleteCulturalRelic(@PathVariable Long id) {
         culturalRelicService.deleteCulturalRelic(id);
@@ -115,7 +115,7 @@ public class CulturalRelicController {
     }
 
     /** 批量导入（CSV/JSON格式） */
-    @SaCheckRole("data_admin")
+    @SaCheckPermission("relic:import")
     @PostMapping("/import")
     public Result<Void> batchImport(@RequestParam("file") MultipartFile file) {
         culturalRelicService.batchImport(file);

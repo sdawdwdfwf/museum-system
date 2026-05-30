@@ -19,9 +19,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.function.Consumer;
-
-import static com.mu.pojo.entity.table.UserPunishmentTableDef.USER_PUNISHMENT;
 
 @Service
 @RequiredArgsConstructor
@@ -52,10 +49,16 @@ public class PunishmentServiceImpl extends ServiceImpl<UserPunishmentMapper, Use
     @Override
     @Transactional
     public void punish(PunishReq req) {
+        PunishmentType type = punishmentTypeMapper.selectOneById(req.getPunishmentTypeId());
+        if (type == null) {
+            throw new RuntimeException("处罚类型不存在");
+        }
         LocalDateTime startTime = LocalDateTime.now();
         LocalDateTime endTime = null;
+        long punishTime = -1;
         if (req.getDuration() != -1) {
             endTime = startTime.plusSeconds(req.getDuration());
+            punishTime = req.getDuration();
         }
         UserPunishment punishment = new UserPunishment()
                 .setUserId(req.getUserId())
@@ -66,6 +69,7 @@ public class PunishmentServiceImpl extends ServiceImpl<UserPunishmentMapper, Use
                 .setEndTime(endTime)
                 .setStatus(UserPunishment.ACTIVE);
         this.save(punishment);
+        StpUtil.disable(req.getUserId(), type.getTypeCode(), punishTime);
     }
 
     @Override
@@ -78,25 +82,13 @@ public class PunishmentServiceImpl extends ServiceImpl<UserPunishmentMapper, Use
 
     @Override
     public void revoke(Long id) {
-        this.updateById(new UserPunishment().setId(id).setStatus(UserPunishment.REVOKED));
-    }
-
-    @Override
-    public boolean isPunished(Long userId, String typeName) {
-        PunishmentType type = punishmentTypeMapper.selectOneByQuery(QueryWrapper.create()
-                .eq(PunishmentType::getTypeCode, typeName));
-        if (type == null) {
-            return false;
+        UserPunishment punishment = this.getById(id);
+        if (punishment != null) {
+            PunishmentType type = punishmentTypeMapper.selectOneById(punishment.getPunishmentTypeId());
+            if (type != null) {
+                StpUtil.untieDisable(punishment.getUserId(), type.getTypeCode());
+            }
         }
-        QueryWrapper queryWrapper = QueryWrapper.create()
-                .where(USER_PUNISHMENT.USER_ID.eq(userId))
-                .and(USER_PUNISHMENT.PUNISHMENT_TYPE_ID.eq(type.getId()))
-                .and(USER_PUNISHMENT.STATUS.eq(UserPunishment.ACTIVE))
-                .and((Consumer<QueryWrapper>) (QueryWrapper q) -> q.where(USER_PUNISHMENT.END_TIME.isNull())
-                        .or(USER_PUNISHMENT.END_TIME.gt(LocalDateTime.now())));
-
-        long count = mapper.selectCountByQuery(queryWrapper);
-
-        return count > 0;
+        this.updateById(new UserPunishment().setId(id).setStatus(UserPunishment.REVOKED));
     }
 }

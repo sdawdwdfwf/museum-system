@@ -1,13 +1,11 @@
 package com.mu.controller;
 
-import cn.dev33.satoken.annotation.SaCheckRole;
+import cn.dev33.satoken.annotation.SaCheckPermission;
 import cn.dev33.satoken.stp.StpUtil;
 import com.mu.pojo.dto.CreateAdminReq;
 import com.mu.pojo.dto.LoginReq;
 import com.mu.pojo.dto.PageResult;
 import com.mu.pojo.dto.RegisterReq;
-import com.mu.pojo.dto.UserQueryReq;
-import com.mu.pojo.vo.UserInfoVo;
 import com.mu.pojo.dto.Result;
 import com.mu.pojo.dto.UpdateProfileReq;
 import com.mu.pojo.dto.UserQueryReq;
@@ -19,9 +17,18 @@ import com.mu.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.*;
-// 445
-/** 用户接口 */
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * 用户接口
+ */
 @RestController
 @RequestMapping("/users")
 @RequiredArgsConstructor
@@ -31,28 +38,46 @@ public class UserController {
     private final PermissionService permissionService;
     private final HttpServletRequest request;
 
-    /** 用户注册 */
-    @PostMapping("/users/register")
+    /**
+     * 用户注册
+     *
+     * @param req 注册请求（用户名、密码、确认密码）
+     * @return {@link Result}
+     */
+    @PostMapping("/register")
     public Result<Void> register(@Valid @RequestBody RegisterReq req) {
         String source = request.getHeader("source");
         userService.register(req, source);
         return Result.ok();
     }
 
-    /** 用户登录 */
+    /**
+     * 用户登录
+     *
+     * @param req 登录请求（用户名、密码）
+     * @return {@link Result}，data 为 token 字符串
+     */
     @PostMapping("/login")
     public Result<String> login(@Valid @RequestBody LoginReq req) {
         return Result.ok(userService.login(req));
     }
 
-    /** 退出登录 */
+    /**
+     * 退出登录
+     *
+     * @return {@link Result}
+     */
     @PostMapping("/logout")
     public Result<Void> logout() {
         StpUtil.logout();
         return Result.ok();
     }
 
-    /** 获取当前用户信息 */
+    /**
+     * 获取当前用户信息
+     *
+     * @return {@link Result<UserInfoVo>}
+     */
     @GetMapping("/profile")
     public Result<UserInfoVo> info() {
         long userId = StpUtil.getLoginIdAsLong();
@@ -63,30 +88,45 @@ public class UserController {
         return Result.ok(vo);
     }
 
-    /** 修改个人信息 */
+    /**
+     * 修改个人信息
+     *
+     * @param req 修改请求（昵称、密码、头像URL）
+     * @return {@link Result}
+     */
     @PutMapping("/profile")
     public Result<Void> updateProfile(@Valid @RequestBody UpdateProfileReq req) {
         userService.updateProfile(req);
         return Result.ok();
     }
 
-    /** 创建管理员 */
-    @SaCheckRole("super_admin")
+    /**
+     * 创建管理员
+     *
+     * @param req 创建请求（用户名、角色ID）
+     * @return {@link Result}
+     */
+    @SaCheckPermission("user:create")
     @PostMapping("/admin")
     public Result<Void> createAdmin(@Valid @RequestBody CreateAdminReq req) {
         userService.createAdmin(req);
         return Result.ok();
     }
 
-    /** 启用/禁用管理员 */
-    @SaCheckRole("super_admin")
+    /**
+     * 启用/禁用管理员
+     *
+     * @param id 用户ID
+     * @return {@link Result}
+     */
+    @SaCheckPermission("user:toggle-status")
     @PutMapping("/{id}/status")
     public Result<Void> toggleStatus(@PathVariable Long id) {
         User user = userService.getById(id);
-        if(user == null) {
-            throw new RuntimeException("用户员不存在");
+        if (user == null) {
+            throw new RuntimeException("管理员不存在");
         }
-        if(user.getRoleId().equals(Role.SUPER_ADMIN)){
+        if (user.getRoleId().equals(Role.SUPER_ADMIN)) {
             throw new RuntimeException("禁止禁用超级管理员");
         }
         Integer newStatus = user.getStatus() != null && user.getStatus().equals(User.ENABLE)
@@ -95,8 +135,12 @@ public class UserController {
         return Result.ok();
     }
 
-    /** 查询用户列表 */
-    @SaCheckRole("super_admin")
+    /**
+     * 查询用户列表
+     * @param req 查询请求（用户名、注册来源、角色ID、状态、时间范围）
+     * @return 用户信息
+     */
+    @SaCheckPermission("user:list")
     @GetMapping("/list")
     public Result<PageResult<UserInfoVo>> list(@Valid @ModelAttribute UserQueryReq req) {
         return Result.ok(userService.page(req));
