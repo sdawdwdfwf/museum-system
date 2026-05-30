@@ -2,6 +2,7 @@ package com.mu.controller;
 
 import cn.dev33.satoken.annotation.SaCheckDisable;
 import cn.dev33.satoken.annotation.SaCheckLogin;
+import com.mu.annotation.Log;
 import com.mu.pojo.dto.CommentQueryReq;
 import com.mu.pojo.dto.CreateCommentReq;
 import com.mu.pojo.dto.PageResult;
@@ -33,6 +34,7 @@ public class UserCommentController {
     }
 
     /** 发表评论 */
+    @Log(operation = "发表评论", target = "评论管理")
     @SaCheckLogin
     @SaCheckDisable("comment")
     @PostMapping

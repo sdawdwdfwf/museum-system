@@ -210,16 +210,19 @@ CREATE TABLE `user_comment_image`
 CREATE TABLE `sys_operation_log`
 (
     `id`             BIGINT PRIMARY KEY AUTO_INCREMENT,
-    `user_id`        BIGINT NOT NULL COMMENT '操作人ID',
+    `user_id`        BIGINT COMMENT '操作人ID',
     `username`       VARCHAR(50) COMMENT '操作人用户名',
+    `log_type`       VARCHAR(20) NOT NULL DEFAULT 'operation' COMMENT '日志类型：operation操作 security安全 system系统',
     `operation_type` VARCHAR(50) COMMENT '操作类型',
     `target_object`  VARCHAR(100) COMMENT '操作对象',
+    `details`        TEXT COMMENT '详细信息（JSON格式）',
     `request_method` VARCHAR(10) COMMENT '请求方式',
     `request_url`    VARCHAR(200) COMMENT '请求接口路径',
     `ip_address`     VARCHAR(50) COMMENT '操作IP地址',
     `create_time`    TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT '操作时间',
     INDEX idx_user_id (`user_id`),
-    INDEX idx_create_time (`create_time`)
+    INDEX idx_create_time (`create_time`),
+    INDEX idx_log_type (`log_type`)
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4 COMMENT ='系统操作日志表';
 
@@ -297,7 +300,9 @@ VALUES ('user:list', '查询用户列表'),
        ('collection:relics', '查看收藏夹文物'),
        ('file:upload', '上传文件'),
        ('dashboard:view', '查看数据看板'),
-       ('like:relic', '点赞文物');
+       ('like:relic', '点赞文物'),
+       ('log:list', '查看日志记录'),
+       ('log:export', '导出日志');
 
 -- ====================================================
 -- 角色-权限

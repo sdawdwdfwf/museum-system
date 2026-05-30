@@ -1,6 +1,7 @@
 package com.mu.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import com.mu.annotation.Log;
 import com.mu.pojo.dto.BatchSensitiveWordReq;
 import com.mu.pojo.dto.IdsReq;
 import com.mu.pojo.dto.PageQuery;
@@ -28,6 +29,7 @@ public class SensitiveWordController {
     private final SensitiveWordService sensitiveWordService;
 
     /** 批量添加敏感词 */
+    @Log(operation = "批量添加敏感词", target = "敏感词管理")
     @SaCheckPermission("sensitive-word:add")
     @PostMapping("/batch")
     public Result<Void> addBatch(@Valid @RequestBody BatchSensitiveWordReq req) {
@@ -43,6 +45,7 @@ public class SensitiveWordController {
     }
 
     /** 从文件批量导入敏感词 */
+    @Log(operation = "导入敏感词", target = "敏感词管理")
     @SaCheckPermission("sensitive-word:import")
     @PostMapping("/import")
     public Result<Void> importFromFile(@RequestParam MultipartFile file,
@@ -52,6 +55,7 @@ public class SensitiveWordController {
     }
 
     /** 批量删除敏感词 */
+    @Log(operation = "批量删除敏感词", target = "敏感词管理")
     @SaCheckPermission("sensitive-word:delete")
     @DeleteMapping
     public Result<Void> deleteBatch(@Valid @RequestBody IdsReq req) {

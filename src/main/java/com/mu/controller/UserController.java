@@ -2,6 +2,7 @@ package com.mu.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import cn.dev33.satoken.stp.StpUtil;
+import com.mu.annotation.Log;
 import com.mu.pojo.dto.CreateAdminReq;
 import com.mu.pojo.dto.LoginReq;
 import com.mu.pojo.dto.PageResult;
@@ -57,6 +58,7 @@ public class UserController {
      * @param req 登录请求（用户名、密码）
      * @return {@link Result}，data 为 token 字符串
      */
+    @Log(type = "security", operation = "用户登录", desc = "用户登录操作")
     @PostMapping("/login")
     public Result<String> login(@Valid @RequestBody LoginReq req) {
         return Result.ok(userService.login(req));
@@ -70,6 +72,7 @@ public class UserController {
     @PostMapping("/logout")
     public Result<Void> logout() {
         StpUtil.logout();
+        StpUtil.getTokenSession().delete("user");
         return Result.ok();
     }
 
@@ -94,6 +97,7 @@ public class UserController {
      * @param req 修改请求（昵称、密码、头像URL）
      * @return {@link Result}
      */
+    @Log(operation = "修改个人信息", target = "用户资料")
     @PutMapping("/profile")
     public Result<Void> updateProfile(@Valid @RequestBody UpdateProfileReq req) {
         userService.updateProfile(req);
@@ -106,6 +110,7 @@ public class UserController {
      * @param req 创建请求（用户名、角色ID）
      * @return {@link Result}
      */
+    @Log(operation = "创建管理员", target = "用户")
     @SaCheckPermission("user:create")
     @PostMapping("/admin")
     public Result<Void> createAdmin(@Valid @RequestBody CreateAdminReq req) {
@@ -119,6 +124,7 @@ public class UserController {
      * @param id 用户ID
      * @return {@link Result}
      */
+    @Log(operation = "启用/禁用用户", target = "用户")
     @SaCheckPermission("user:toggle-status")
     @PutMapping("/{id}/status")
     public Result<Void> toggleStatus(@PathVariable Long id) {
@@ -145,4 +151,5 @@ public class UserController {
     public Result<PageResult<UserInfoVo>> list(@Valid @ModelAttribute UserQueryReq req) {
         return Result.ok(userService.page(req));
     }
+
 }

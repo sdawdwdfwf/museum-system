@@ -187,7 +187,9 @@ INSERT INTO sys_permission (perm_code, perm_name) VALUES
 ('collection:relics', '查看收藏夹文物'),
 ('file:upload', '上传文件'),
 ('dashboard:view', '查看数据看板'),
-('like:relic', '点赞文物');
+('like:relic', '点赞文物'),
+('log:list', '查看日志记录'),
+('log:export', '导出日志');
 
 -- super_admin (role_id=1) 拥有全部权限
 INSERT INTO sys_role_permission (role_id, permission_id)

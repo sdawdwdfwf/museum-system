@@ -55,6 +55,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         }
         StpUtil.checkDisable(user.getId(), "account");
         StpUtil.login(user.getId());
+        StpUtil.getTokenSession().set("user", user);
         return StpUtil.getTokenValue();
     }
 

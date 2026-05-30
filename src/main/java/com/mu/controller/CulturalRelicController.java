@@ -2,6 +2,7 @@ package com.mu.controller;
 
 import cn.dev33.satoken.annotation.SaCheckLogin;
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import com.mu.annotation.Log;
 import com.mu.pojo.dto.CulturalRelicQueryReq;
 import com.mu.pojo.dto.CulturalRelicReq;
 import com.mu.pojo.dto.PageResult;
@@ -25,7 +26,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -91,6 +91,7 @@ public class CulturalRelicController {
     }
 
     /** 新增文物 */
+    @Log(operation = "新增文物", target = "文物管理")
     @SaCheckPermission("relic:create")
     @PostMapping
     public Result<Void> addCulturalRelic(@Valid @RequestBody CulturalRelicReq req) {
@@ -99,6 +100,7 @@ public class CulturalRelicController {
     }
 
     /** 修改文物数据 */
+    @Log(operation = "修改文物", target = "文物管理")
     @SaCheckPermission("relic:update")
     @PutMapping("/{id}")
     public Result<Void> updateCulturalRelic(@PathVariable Long id, @Valid @RequestBody CulturalRelicReq req) {
@@ -107,6 +109,7 @@ public class CulturalRelicController {
     }
 
     /** 删除文物数据 */
+    @Log(operation = "删除文物", target = "文物管理")
     @SaCheckPermission("relic:delete")
     @DeleteMapping("/{id}")
     public Result<Void> deleteCulturalRelic(@PathVariable Long id) {
@@ -115,6 +118,7 @@ public class CulturalRelicController {
     }
 
     /** 批量导入（CSV/JSON格式） */
+    @Log(operation = "批量导入文物", target = "文物管理")
     @SaCheckPermission("relic:import")
     @PostMapping("/import")
     public Result<Void> batchImport(@RequestParam("file") MultipartFile file) {

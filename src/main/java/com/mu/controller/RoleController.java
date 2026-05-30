@@ -1,6 +1,7 @@
 package com.mu.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import com.mu.annotation.Log;
 import com.mu.pojo.dto.CreateRoleReq;
 import com.mu.pojo.dto.Result;
 import com.mu.pojo.entity.Role;
@@ -33,6 +34,7 @@ public class RoleController {
     }
 
     /** 创建角色 */
+    @Log(type = "security", operation = "创建角色", target = "角色管理")
     @SaCheckPermission("role:create")
     @PostMapping
     public Result<Void> create(@Valid @RequestBody CreateRoleReq req) {
@@ -46,6 +48,7 @@ public class RoleController {
     }
 
     /** 删除角色 */
+    @Log(type = "security", operation = "删除角色", target = "角色管理")
     @SaCheckPermission("role:delete")
     @DeleteMapping("/{id}")
     public Result<Void> delete(@PathVariable Long id) {

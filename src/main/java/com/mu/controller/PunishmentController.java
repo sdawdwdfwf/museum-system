@@ -1,6 +1,7 @@
 package com.mu.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import com.mu.annotation.Log;
 import com.mu.pojo.dto.CreatePunishmentTypeReq;
 import com.mu.pojo.dto.PageQuery;
 import com.mu.pojo.dto.PageResult;
@@ -38,6 +39,7 @@ public class PunishmentController {
     }
 
     /** 新增处罚类型 */
+    @Log(operation = "创建处罚类型", target = "处罚管理")
     @SaCheckPermission("punishment:type-create")
     @PostMapping("/types")
     public Result<Void> createType(@Valid @RequestBody CreatePunishmentTypeReq req) {
@@ -46,6 +48,7 @@ public class PunishmentController {
     }
 
     /** 删除处罚类型 */
+    @Log(operation = "删除处罚类型", target = "处罚管理")
     @SaCheckPermission("punishment:type-delete")
     @DeleteMapping("/types/{id}")
     public Result<Void> deleteType(@PathVariable Integer id) {
@@ -54,6 +57,7 @@ public class PunishmentController {
     }
 
     /** 用户处罚 */
+    @Log(operation = "执行处罚", target = "处罚管理")
     @SaCheckPermission("punishment:create")
     @PostMapping
     public Result<Void> punish(@Valid @RequestBody PunishReq req) {
@@ -69,6 +73,7 @@ public class PunishmentController {
     }
 
     /** 撤销处罚 */
+    @Log(operation = "撤销处罚", target = "处罚管理")
     @SaCheckPermission("punishment:revoke")
     @PutMapping("/{id}/revoke")
     public Result<Void> revoke(@PathVariable Long id) {
