@@ -17,11 +17,7 @@ public class CulturalRelicReq {
 
     private String material;
 
-    private Integer heatScore;
-
     private String description;
 
     private String coverImage;
-
-    private Integer status;
 }

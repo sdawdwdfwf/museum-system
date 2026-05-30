@@ -2,8 +2,10 @@ package com.mu.pojo.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
+import lombok.experimental.Accessors;
 
 @Data
+@Accessors(chain = true)
 public class SubmitReviewReq {
 
     /** 内容类型：comment评论 image图片 video视频 */
