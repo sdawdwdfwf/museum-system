@@ -24,12 +24,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import com.mu.pojo.dto.Result;
-import com.mu.pojo.entity.CulturalRelic;
-import com.mu.service.CulturalRelicService;
-import jakarta.servlet.http.HttpServletResponse;
-import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -117,21 +111,6 @@ public class CulturalRelicController {
     public Result<Void> deleteCulturalRelic(@PathVariable Long id) {
         culturalRelicService.deleteCulturalRelic(id);
         return Result.ok();
-    }
-
-    /** 批量导入 */
-    @SaCheckRole("data_admin")
-    @PostMapping("/import")
-    public Result<Void> batchImport(@RequestParam MultipartFile file) {
-        culturalRelicService.batchImport(file);
-        return Result.ok();
-    }
-
-    /** 查询文物数据列表 */
-    @SaCheckRole("data_admin")
-    @GetMapping
-    public Result<PageResult<CulturalRelic>> list(@Valid @ModelAttribute CulturalRelicQueryReq req) {
-        return Result.ok(culturalRelicService.page(req));
     }
 
     /** 批量导入（CSV/JSON格式） */
