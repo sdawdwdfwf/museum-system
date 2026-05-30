@@ -17,6 +17,8 @@ public class UserLike {
     private Long userId;
 
     /** 点赞目标类型：relic文物 comment评论 */
+    public static String Relic = "relic";
+    public static String Comment = "comment";
     @Id
     private String targetType;
 

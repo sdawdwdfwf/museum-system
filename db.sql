@@ -53,23 +53,6 @@ CREATE TABLE `sys_user`
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4 COMMENT ='用户表';
 
--- 5. 系统操作日志表
-CREATE TABLE `sys_operation_log`
-(
-    `id`             BIGINT PRIMARY KEY AUTO_INCREMENT,
-    `user_id`        BIGINT NOT NULL COMMENT '操作人ID',
-    `username`       VARCHAR(50) COMMENT '操作人用户名',
-    `operation_type` VARCHAR(50) COMMENT '操作类型',
-    `target_object`  VARCHAR(100) COMMENT '操作对象',
-    `request_method` VARCHAR(10) COMMENT '请求方式',
-    `request_url`    VARCHAR(200) COMMENT '请求接口路径',
-    `ip_address`     VARCHAR(50) COMMENT '操作IP地址',
-    `create_time`    TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT '操作时间',
-    INDEX idx_user_id (`user_id`),
-    INDEX idx_create_time (`create_time`)
-) ENGINE = InnoDB
-  DEFAULT CHARSET = utf8mb4 COMMENT ='系统操作日志表';
-
 -- 6. 处罚类型字典表 (去重后保留一份)
 CREATE TABLE `sys_punishment_type`
 (
@@ -237,16 +220,3 @@ CREATE TABLE `user_comment_image`
     FOREIGN KEY (`comment_id`) REFERENCES `user_comment` (`id`) ON DELETE CASCADE
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4 COMMENT ='评论图片关联表';
-
--- 18. 数据库备份记录表
-CREATE TABLE `sys_backup_record`
-(
-    `id`          BIGINT PRIMARY KEY AUTO_INCREMENT,
-    `backup_time` TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT '备份时间',
-    `file_size`   BIGINT COMMENT '文件大小/byte',
-    `file_path`   VARCHAR(255) COMMENT '备份文件存储路径',
-    `operator_id` BIGINT COMMENT '操作人ID',
-    `status`      TINYINT   DEFAULT 1 COMMENT '状态：1成功 0失败',
-    INDEX idx_backup_time (`backup_time`)
-) ENGINE = InnoDB
-  DEFAULT CHARSET = utf8mb4 COMMENT ='数据库备份记录表';

@@ -1,109 +1,186 @@
 package com.mu.service.impl;
 
+import cn.dev33.satoken.stp.StpUtil;
+import cn.hutool.core.text.csv.CsvReader;
+import cn.hutool.core.text.csv.CsvUtil;
+import cn.hutool.core.text.csv.CsvWriter;
 import cn.hutool.core.util.StrUtil;
 import com.mybatisflex.core.paginate.Page;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.spring.service.impl.ServiceImpl;
 import com.mu.mapper.CulturalRelicMapper;
+import com.mu.mapper.KgRelationMapper;
+import com.mu.mapper.UserLikeMapper;
 import com.mu.pojo.dto.CulturalRelicQueryReq;
 import com.mu.pojo.dto.CulturalRelicReq;
 import com.mu.pojo.dto.PageResult;
 import com.mu.pojo.entity.CulturalRelic;
+import com.mu.pojo.entity.KgRelation;
+import com.mu.pojo.entity.UserLike;
 import com.mu.service.CulturalRelicService;
+import com.mu.service.KgEntityService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import tools.jackson.databind.ObjectMapper;
 
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
 public class CulturalRelicServiceImpl extends ServiceImpl<CulturalRelicMapper, CulturalRelic> implements CulturalRelicService {
 
+    private final UserLikeMapper userLikeMapper;
+    private final KgRelationMapper kgRelationMapper;
+    private final KgEntityService kgEntityService;
+    private final ObjectMapper objectMapper;
+
+    @Lazy
+    @Autowired
+    private CulturalRelicService self;
+
+    @Override
+    public PageResult<CulturalRelic> page(CulturalRelicQueryReq req) {
+        QueryWrapper qw = QueryWrapper.create()
+                .like(CulturalRelic::getName, req.getName(), StrUtil.isNotBlank(req.getName()))
+                .eq(CulturalRelic::getType, req.getType(), StrUtil.isNotBlank(req.getType()))
+                .eq(CulturalRelic::getDynasty, req.getDynasty(), StrUtil.isNotBlank(req.getDynasty()))
+                .eq(CulturalRelic::getMuseum, req.getMuseum(), StrUtil.isNotBlank(req.getMuseum()))
+                .eq(CulturalRelic::getStatus, req.getStatus(), req.getStatus() != null);
+        String sortField = req.getSortField() != null ? req.getSortField() : "heat_score";
+        boolean asc = "asc".equalsIgnoreCase(req.getSortOrder());
+        qw.orderBy(sortField, asc);
+        Page<CulturalRelic> page = new Page<>(req.getPageNum(), req.getPageSize());
+        Page<CulturalRelic> result = this.page(page, qw);
+        return new PageResult<>(result.getRecords(), result.getTotalRow(), req.getPageNum(), req.getPageSize());
+    }
+
+    @Override
+    public Map<String, Object> getDetailWithKg(Long id) {
+        CulturalRelic relic = this.getById(id);
+        if (relic == null) {
+            return Collections.emptyMap();
+        }
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("id", relic.getId());
+        result.put("name", relic.getName());
+        result.put("dynasty", relic.getDynasty());
+        result.put("type", relic.getType());
+        result.put("museum", relic.getMuseum());
+        result.put("material", relic.getMaterial());
+        result.put("description", relic.getDescription());
+        result.put("coverImage", relic.getCoverImage());
+
+        List<KgRelation> asSubject = kgRelationMapper.selectListByQuery(QueryWrapper.create()
+                .where("subject_type = 'relic' AND subject_id = ? AND object_type = 'entity'", id));
+        List<KgRelation> asObject = kgRelationMapper.selectListByQuery(QueryWrapper.create()
+                .where("object_type = 'relic' AND object_id = ? AND subject_type = 'entity'", id));
+        List<Map<String, Object>> kgEntities = new ArrayList<>();
+        if (asSubject != null) {
+            for (KgRelation kr : asSubject) {
+                kgEntityService.getByIdOpt(kr.getObjectId()).ifPresent(entity -> {
+                    Map<String, Object> m = new LinkedHashMap<>();
+                    m.put("entityId", entity.getId());
+                    m.put("entityName", entity.getEntityName());
+                    m.put("entityType", entity.getEntityType());
+                    m.put("relationName", kr.getRelationName());
+                    kgEntities.add(m);
+                });
+            }
+        }
+        if (asObject != null) {
+            for (KgRelation kr : asObject) {
+                kgEntityService.getByIdOpt(kr.getSubjectId()).ifPresent(entity -> {
+                    Map<String, Object> m = new LinkedHashMap<>();
+                    m.put("entityId", entity.getId());
+                    m.put("entityName", entity.getEntityName());
+                    m.put("entityType", entity.getEntityType());
+                    m.put("relationName", kr.getRelationName());
+                    kgEntities.add(m);
+                });
+            }
+        }
+        result.put("kgEntities", kgEntities);
+        return result;
+    }
+
+    @Override
+    public List<CulturalRelic> getRelated(Long id) {
+        CulturalRelic relic = this.getById(id);
+        if (relic == null) {
+            return Collections.emptyList();
+        }
+        return this.list(QueryWrapper.create()
+                .eq(CulturalRelic::getType, relic.getType())
+                .ne(CulturalRelic::getId, id)
+                .orderBy(CulturalRelic::getHeatScore, false)
+                .limit(10));
+    }
+
     @Override
     @Transactional
+    public void like(Long relicId) {
+        long userId = StpUtil.getLoginIdAsLong();
+        UserLike like = userLikeMapper.selectOneByQuery(QueryWrapper.create()
+                .where("user_id = ?", userId)
+                .and("target_type = ?", UserLike.Relic)
+                .and("target_id = ?", relicId));
+        if (like != null) {
+            userLikeMapper.delete(like);
+        } else {
+            userLikeMapper.insert(new UserLike()
+                    .setUserId(userId)
+                    .setTargetType(UserLike.Relic)
+                    .setTargetId(relicId)
+                    .setCreateTime(LocalDateTime.now()));
+        }
+    }
+
+    @Override
     public void addCulturalRelic(CulturalRelicReq req) {
-        CulturalRelic relic = new CulturalRelic();
-        relic.setName(req.getName());
-        relic.setDynasty(req.getDynasty());
-        relic.setType(req.getType());
-        relic.setMuseum(req.getMuseum());
-        relic.setMaterial(req.getMaterial());
-        relic.setHeatScore(req.getHeatScore() != null ? req.getHeatScore() : 0);
-        relic.setDescription(req.getDescription());
-        relic.setCoverImage(req.getCoverImage());
-        relic.setStatus(req.getStatus() != null ? req.getStatus() : CulturalRelic.LISTED);
-        relic.setCreateTime(LocalDateTime.now());
-        relic.setUpdateTime(LocalDateTime.now());
-        
-        mapper.insert(relic);
+        CulturalRelic relic = new CulturalRelic()
+                .setName(req.getName())
+                .setDynasty(req.getDynasty())
+                .setType(req.getType())
+                .setMuseum(req.getMuseum())
+                .setMaterial(req.getMaterial())
+                .setDescription(req.getDescription())
+                .setCoverImage(req.getCoverImage())
+                .setHeatScore(0)
+                .setStatus(CulturalRelic.LISTED);
+        this.save(relic);
     }
 
     @Override
     @Transactional
     public void updateCulturalRelic(Long id, CulturalRelicReq req) {
-        CulturalRelic relic = mapper.selectOneById(id);
-        if (relic == null) {
-            throw new RuntimeException("文物不存在");
-        }
-        
-        relic.setName(req.getName());
-        relic.setDynasty(req.getDynasty());
-        relic.setType(req.getType());
-        relic.setMuseum(req.getMuseum());
-        relic.setMaterial(req.getMaterial());
-        relic.setHeatScore(req.getHeatScore());
-        relic.setDescription(req.getDescription());
-        relic.setCoverImage(req.getCoverImage());
-        relic.setStatus(req.getStatus());
-        relic.setUpdateTime(LocalDateTime.now());
-        
-        mapper.update(relic);
+        CulturalRelic relic = new CulturalRelic()
+                .setId(id)
+                .setName(req.getName())
+                .setDynasty(req.getDynasty())
+                .setType(req.getType())
+                .setMuseum(req.getMuseum())
+                .setMaterial(req.getMaterial())
+                .setDescription(req.getDescription())
+                .setCoverImage(req.getCoverImage());
+        this.updateById(relic);
     }
 
     @Override
     @Transactional
     public void deleteCulturalRelic(Long id) {
-        CulturalRelic relic = mapper.selectOneById(id);
-        if (relic == null) {
-            throw new RuntimeException("文物不存在");
-        }
-        
-        mapper.deleteById(id);
-    }
-
-    @Override
-    public PageResult<CulturalRelic> page(CulturalRelicQueryReq req) {
-        QueryWrapper queryWrapper = QueryWrapper.create()
-                .select()
-                .from(CulturalRelic.class);
-        
-        if (StrUtil.isNotBlank(req.getName())) {
-            queryWrapper.where(CulturalRelic::getName).like(req.getName());
-        }
-        if (StrUtil.isNotBlank(req.getDynasty())) {
-            queryWrapper.and(CulturalRelic::getDynasty).eq(req.getDynasty());
-        }
-        if (StrUtil.isNotBlank(req.getType())) {
-            queryWrapper.and(CulturalRelic::getType).eq(req.getType());
-        }
-        if (StrUtil.isNotBlank(req.getMuseum())) {
-            queryWrapper.and(CulturalRelic::getMuseum).eq(req.getMuseum());
-        }
-        if (req.getStatus() != null) {
-            queryWrapper.and(CulturalRelic::getStatus).eq(req.getStatus());
-        }
-        
-        queryWrapper.orderBy(CulturalRelic::getCreateTime).desc();
-        
-        Page<CulturalRelic> page = mapper.paginate(req.getPageNum(), req.getPageSize(), queryWrapper);
-        
-        return new PageResult<>(page.getRecords(), page.getTotalRow(), req.getPageNum(), req.getPageSize());
+        this.removeById(id);
     }
 
     @Override
@@ -113,165 +190,99 @@ public class CulturalRelicServiceImpl extends ServiceImpl<CulturalRelicMapper, C
         if (fileName == null) {
             throw new RuntimeException("文件名不能为空");
         }
-        
         try {
             if (fileName.endsWith(".csv")) {
                 importFromCsv(file);
             } else if (fileName.endsWith(".json")) {
                 importFromJson(file);
             } else {
-                throw new RuntimeException("不支持的文件格式，仅支持CSV和JSON");
+                throw new RuntimeException("不支持的文件格式");
             }
-        } catch (IOException e) {
-            throw new RuntimeException("文件导入失败: " + e.getMessage());
-        }
-    }
-
-    private void importFromCsv(MultipartFile file) throws IOException {
-        // 简化CSV导入逻辑
-        String content = new String(file.getBytes(), StandardCharsets.UTF_8);
-        String[] lines = content.split("\n");
-        
-        for (int i = 1; i < lines.length; i++) { // 跳过标题行
-            String line = lines[i].trim();
-            if (StrUtil.isBlank(line)) continue;
-            
-            String[] fields = line.split(",");
-            if (fields.length >= 2) { // 至少需要名称字段
-                CulturalRelicReq req = new CulturalRelicReq();
-                req.setName(fields[0].trim());
-                if (fields.length > 1) req.setDynasty(fields[1].trim());
-                if (fields.length > 2) req.setType(fields[2].trim());
-                if (fields.length > 3) req.setMuseum(fields[3].trim());
-                if (fields.length > 4) req.setMaterial(fields[4].trim());
-                if (fields.length > 5) req.setDescription(fields[5].trim());
-                
-                addCulturalRelic(req);
-            }
-        }
-    }
-
-    private void importFromJson(MultipartFile file) throws IOException {
-        // 使用Jackson解析JSON文件
-        String content = new String(file.getBytes(), StandardCharsets.UTF_8);
-        
-        // 简单的JSON数组解析 - 实际项目中应使用Jackson或Gson
-        if (content.trim().startsWith("[")) {
-            // 移除数组括号
-            String arrayContent = content.trim().substring(1, content.length() - 1);
-            
-            // 分割对象（简化处理，实际应使用JSON解析库）
-            String[] objects = arrayContent.split("\\},\\s*\\{");
-            
-            for (String obj : objects) {
-                // 清理对象字符串
-                String cleanObj = obj.replaceAll("^\\{", "").replaceAll("\\}$", "");
-                
-                // 简单解析字段（实际应使用JSON解析库）
-                CulturalRelicReq req = parseJsonToReq(cleanObj);
-                if (req != null) {
-                    addCulturalRelic(req);
-                }
-            }
-        }
-    }
-    
-    private CulturalRelicReq parseJsonToReq(String json) {
-        try {
-            CulturalRelicReq req = new CulturalRelicReq();
-            
-            // 简单解析name字段
-            int nameStart = json.indexOf("\"name\":\"");
-            if (nameStart != -1) {
-                nameStart += 7;
-                int nameEnd = json.indexOf("\"", nameStart);
-                if (nameEnd != -1) {
-                    req.setName(json.substring(nameStart, nameEnd));
-                }
-            }
-            
-            // 简单解析dynasty字段
-            int dynastyStart = json.indexOf("\"dynasty\":\"");
-            if (dynastyStart != -1) {
-                dynastyStart += 10;
-                int dynastyEnd = json.indexOf("\"", dynastyStart);
-                if (dynastyEnd != -1) {
-                    req.setDynasty(json.substring(dynastyStart, dynastyEnd));
-                }
-            }
-            
-            // 简单解析type字段
-            int typeStart = json.indexOf("\"type\":\"");
-            if (typeStart != -1) {
-                typeStart += 7;
-                int typeEnd = json.indexOf("\"", typeStart);
-                if (typeEnd != -1) {
-                    req.setType(json.substring(typeStart, typeEnd));
-                }
-            }
-            
-            // 简单解析museum字段
-            int museumStart = json.indexOf("\"museum\":\"");
-            if (museumStart != -1) {
-                museumStart += 9;
-                int museumEnd = json.indexOf("\"", museumStart);
-                if (museumEnd != -1) {
-                    req.setMuseum(json.substring(museumStart, museumEnd));
-                }
-            }
-            
-            // 简单解析material字段
-            int materialStart = json.indexOf("\"material\":\"");
-            if (materialStart != -1) {
-                materialStart += 11;
-                int materialEnd = json.indexOf("\"", materialStart);
-                if (materialEnd != -1) {
-                    req.setMaterial(json.substring(materialStart, materialEnd));
-                }
-            }
-            
-            // 简单解析description字段
-            int descStart = json.indexOf("\"description\":\"");
-            if (descStart != -1) {
-                descStart += 14;
-                int descEnd = json.indexOf("\"", descStart);
-                if (descEnd != -1) {
-                    req.setDescription(json.substring(descStart, descEnd));
-                }
-            }
-            
-            return req;
         } catch (Exception e) {
-            return null;
+            throw new RuntimeException("导入失败: " + e.getMessage());
+        }
+    }
+
+    private void importFromCsv(MultipartFile file) {
+        try (CsvReader reader = CsvUtil.getReader(new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8))) {
+            reader.read(); // skip header
+            List<CulturalRelic> list = new java.util.ArrayList<>();
+            reader.forEach(row -> {
+                List<String> fields = row.getRawList();
+                if (!fields.isEmpty() && StrUtil.isNotBlank(fields.get(0))) {
+                    list.add(new CulturalRelic()
+                            .setName(fields.get(0).trim())
+                            .setDynasty(fields.size() > 1 ? fields.get(1).trim() : null)
+                            .setType(fields.size() > 2 ? fields.get(2).trim() : null)
+                            .setMuseum(fields.size() > 3 ? fields.get(3).trim() : null)
+                            .setMaterial(fields.size() > 4 ? fields.get(4).trim() : null)
+                            .setDescription(fields.size() > 5 ? fields.get(5).trim() : null)
+                            .setHeatScore(0)
+                            .setStatus(CulturalRelic.LISTED));
+                }
+            });
+            if (!list.isEmpty()) {
+                self.saveBatch(list);
+            }
+        } catch (Exception e) {
+            throw new RuntimeException("CSV导入失败: " + e.getMessage());
+        }
+    }
+
+    private void importFromJson(MultipartFile file) {
+        try {
+            List<CulturalRelic> list = objectMapper.readValue(file.getBytes(),
+                    objectMapper.getTypeFactory().constructCollectionType(List.class, CulturalRelic.class));
+            list.forEach(r -> {
+                if (r.getHeatScore() == null) r.setHeatScore(0);
+                if (r.getStatus() == null) r.setStatus(CulturalRelic.LISTED);
+            });
+            if (!list.isEmpty()) {
+                self.saveBatch(list);
+            }
+        } catch (Exception e) {
+            throw new RuntimeException("JSON导入失败: " + e.getMessage());
         }
     }
 
     @Override
-    public byte[] batchExport(List<Long> ids) {
-        List<CulturalRelic> relics;
-        if (ids != null && !ids.isEmpty()) {
-            relics = mapper.selectListByIds(ids);
-        } else {
-            relics = mapper.selectAll();
+    public byte[] batchExport(List<Long> ids, String format) {
+        List<CulturalRelic> relics = ids != null && !ids.isEmpty()
+                ? mapper.selectListByIds(ids) : mapper.selectAll();
+        if (relics == null || relics.isEmpty()) {
+            return new byte[0];
         }
-        
-        // 简化导出为CSV格式
-        StringBuilder csvContent = new StringBuilder();
-        csvContent.append("ID,名称,朝代,类型,博物馆,材质,热度,描述,状态,创建时间\n");
-        
-        for (CulturalRelic relic : relics) {
-            csvContent.append(relic.getId()).append(",");
-            csvContent.append(relic.getName()).append(",");
-            csvContent.append(relic.getDynasty() != null ? relic.getDynasty() : "").append(",");
-            csvContent.append(relic.getType() != null ? relic.getType() : "").append(",");
-            csvContent.append(relic.getMuseum() != null ? relic.getMuseum() : "").append(",");
-            csvContent.append(relic.getMaterial() != null ? relic.getMaterial() : "").append(",");
-            csvContent.append(relic.getHeatScore() != null ? relic.getHeatScore() : 0).append(",");
-            csvContent.append(relic.getDescription() != null ? relic.getDescription().replace(",", ";") : "").append(",");
-            csvContent.append(relic.getStatus() != null ? relic.getStatus() : 1).append(",");
-            csvContent.append(relic.getCreateTime() != null ? relic.getCreateTime().toString() : "").append("\n");
+        if ("json".equalsIgnoreCase(format)) {
+            return exportJson(relics);
+        } else if ("csv".equalsIgnoreCase(format)) {
+            return exportCsv(relics);
         }
-        
-        return csvContent.toString().getBytes(StandardCharsets.UTF_8);
+        throw new RuntimeException("不支持导出当前文件类型");
+    }
+
+    private byte[] exportJson(List<CulturalRelic> relics) {
+        try {
+            return objectMapper.writeValueAsBytes(relics);
+        } catch (Exception e) {
+            throw new RuntimeException("JSON导出失败");
+        }
+    }
+
+    private byte[] exportCsv(List<CulturalRelic> relics) {
+        StringWriter sw = new StringWriter();
+        CsvWriter writer = CsvUtil.getWriter(sw);
+        writer.writeLine("ID", "名称", "朝代", "类型", "博物馆", "材质", "描述");
+        for (CulturalRelic r : relics) {
+            writer.writeLine(
+                    String.valueOf(r.getId()),
+                    r.getName(),
+                    r.getDynasty() != null ? r.getDynasty() : "",
+                    r.getType() != null ? r.getType() : "",
+                    r.getMuseum() != null ? r.getMuseum() : "",
+                    r.getMaterial() != null ? r.getMaterial() : "",
+                    r.getDescription() != null ? r.getDescription() : ""
+            );
+        }
+        return sw.toString().getBytes(StandardCharsets.UTF_8);
     }
 }

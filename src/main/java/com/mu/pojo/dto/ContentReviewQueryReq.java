@@ -10,6 +10,7 @@ import java.time.LocalDateTime;
 public class ContentReviewQueryReq extends PageQuery {
 
     private String contentType;
+    private String sourceSystem;
     private Integer status;
     private LocalDateTime startTime;
     private LocalDateTime endTime;

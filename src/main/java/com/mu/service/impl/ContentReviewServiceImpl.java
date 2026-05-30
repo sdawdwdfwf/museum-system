@@ -1,6 +1,7 @@
 package com.mu.service.impl;
 
 import cn.dev33.satoken.stp.StpUtil;
+import cn.hutool.core.util.StrUtil;
 import com.mybatisflex.core.paginate.Page;
 import com.mybatisflex.core.query.QueryMethods;
 import com.mybatisflex.core.query.QueryWrapper;
@@ -66,7 +67,9 @@ public class ContentReviewServiceImpl extends ServiceImpl<ContentReviewMapper, C
     public PageResult<ContentReview> page(ContentReviewQueryReq req) {
         QueryWrapper qw = QueryWrapper.create()
                 .eq(ContentReview::getContentType, req.getContentType(),
-                        req.getContentType() != null && !req.getContentType().isBlank())
+                        req.getContentType() != null && StrUtil.isNotBlank(req.getContentType()))
+                .eq(ContentReview::getSourceSystem, req.getSourceSystem(),
+                        req.getSourceSystem() != null && StrUtil.isNotBlank(req.getSourceSystem()))
                 .eq(ContentReview::getStatus, req.getStatus(), req.getStatus() != null)
                 .ge(ContentReview::getCreateTime, req.getStartTime(), req.getStartTime() != null)
                 .le(ContentReview::getCreateTime, req.getEndTime(), req.getEndTime() != null)
