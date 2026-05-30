@@ -189,7 +189,8 @@ INSERT INTO sys_permission (perm_code, perm_name) VALUES
 ('dashboard:view', '查看数据看板'),
 ('like:relic', '点赞文物'),
 ('log:list', '查看日志记录'),
-('log:export', '导出日志');
+('log:export', '导出日志'),
+('backup:manage', '数据库备份管理');
 
 -- super_admin (role_id=1) 拥有全部权限
 INSERT INTO sys_role_permission (role_id, permission_id)
